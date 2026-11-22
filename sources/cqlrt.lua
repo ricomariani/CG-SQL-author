@@ -2359,8 +2359,12 @@ local function cql_backed_blob_result(context, field)
 end
 
 -- These SQLite callbacks use the same backing-store layout as cqlrt_common.c.
--- The original callbacks in lua_demo/test_helpers.lua remain available for
--- applications explicitly configured to use their legacy Lua-only layout.
+-- The original callbacks in lua_demo/test_helpers.lua were test scaffolding,
+-- not a supported runtime codec. They are deprecated; see their comments for
+-- format incompatibility, value corruption, SQL type, and error-handling issues.
+-- Prefer an in-place migration to a supported format (JSON is also a solid
+-- choice). If the legacy layout is genuinely required, fork those helpers and
+-- fix the documented issues before relying on them.
 function cql_bcreatekey(context, rtype, ...)
   -- Pairs are (value, type). table.pack.n retains trailing/interior SQL NULLs
   -- so validation cannot mistake a truncated argument list for a valid one.

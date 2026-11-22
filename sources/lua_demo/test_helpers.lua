@@ -15,10 +15,22 @@ function cql_normalize_bool_to_int(val)
   return 0
 end
 
--- Legacy Lua-only backing-store helpers. These preserve access to blobs written
--- by the original Lua demo; the default SQL b* functions now use the compatible
--- cql_b* callbacks in cqlrt.lua. _cql_init_extensions registers these originals
--- under legacy_b* SQL names, selectable through backing-table attributes.
+-- DEPRECATED: Legacy Lua-only backing-store helpers. These originated as
+-- illustrative test scaffolding, not a supported codec in the main runtime.
+-- Passing the legacy examples does not establish their general correctness.
+-- They remain only as unsupported compatibility references:
+--   * Their encoding is incompatible with the C backing-store format.
+--   * bupdateval uses stale global ctype instead of local newtype to decide
+--     Boolean normalization; an unrelated prior call can corrupt an update.
+--   * Getters return BLOB fields as SQL TEXT via generic result().
+--   * Invalid inputs can return SQL NULL or raise string.unpack exceptions
+--     rather than consistently reporting SQL errors.
+-- Prefer an in-place migration of existing data to a supported backing-store
+-- format. JSON is a solid choice; the C-compatible cql_b* callbacks in cqlrt.lua
+-- are the default binary option. If this particular legacy format is genuinely
+-- required, fork these helpers and fix the issues above before relying on them.
+-- _cql_init_extensions registers the originals under legacy_b* SQL names,
+-- selectable through backing-table attributes.
 --
 -- Both formats start with the same 16-byte, big-endian header:
 --   0..7   record type (eight-byte integer bit pattern)

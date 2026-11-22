@@ -32,11 +32,24 @@ The default test registrations use the `cql_bcreatekey`, `cql_bgetkey`,
 `cql_bupdatekey` (and corresponding value/type) callbacks from `cqlrt.lua`.
 They read and write the established C backing-store format.
 
-The original `bcreatekey`, `bgetkey`, `bupdatekey` and value/type callbacks in
-`test_helpers.lua` are unchanged for applications with stored legacy Lua blobs.
-Backing-table functions are configurable: retain those callbacks for existing
-data rather than interpreting it with the new defaults. The tests register them
-under `legacy_b*` SQL names and retain fixed legacy-format fixtures.
+**Deprecated and unsupported:** the original Lua-only `bcreatekey`, `bgetkey`,
+`bupdatekey` and value/type callbacks in `test_helpers.lua` originated as
+illustrative test scaffolding, not a supported codec in the main runtime.
+Their format is incompatible with C, and they have known correctness bugs:
+call-order-dependent value corruption, returning BLOB fields as SQL TEXT, and
+inconsistent invalid-input handling (SQL NULL or Lua exceptions rather than
+SQL errors). They remain unchanged as compatibility references, not recommended
+codecs.
+
+An in-place migration of existing data to a supported backing-store format is
+recommended. JSON is a solid choice; the C-compatible callbacks in `cqlrt.lua`
+are the default binary option. If this particular legacy format is genuinely
+required, fork the helpers and fix the issues above before relying on them.
+
+Backing-table functions are configurable, so existing legacy data can select
+its original codec explicitly. The tests register the original callbacks under
+`legacy_b*` SQL names and retain fixed legacy-format fixtures; these tests do not
+establish general correctness of the deprecated implementation.
 
 The two layouts share a header and cannot be reliably auto-detected. Selecting
 different functions does not migrate stored data.

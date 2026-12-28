@@ -128,7 +128,7 @@ void cql_string_retain(cql_string_ref _Nullable str);
 void cql_string_release(cql_string_ref _Nullable str);
 cql_string_ref _Nonnull cql_string_ref_new(const char *_Nonnull cstr);
 cql_hash_code cql_string_hash(cql_string_ref _Nonnull str);
-cql_int32 cql_string_equal(cql_string_ref _Nullable s1, cql_string_ref _Nullable s2);
+cql_bool cql_string_equal(cql_string_ref _Nullable s1, cql_string_ref _Nullable s2);
 cql_int32 cql_string_compare(cql_string_ref _Nonnull s1, cql_string_ref _Nonnull s2);
 cql_int32 cql_string_like(cql_string_ref _Nonnull s1, cql_string_ref _Nonnull s2);
 

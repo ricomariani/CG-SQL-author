@@ -1298,6 +1298,16 @@ cqlrt_contract_test() {
   TEST_CMD="do_make $O/cqlrt_cf_contract_test.o"
   run_test_expect_success
 
+  TEST_NAME="cqlrt_cf_builtins_codegen"
+  TEST_DESC="Generating C with builtin declarations for the CoreFoundation runtime"
+  TEST_CMD="${CQL} --in \"$T/empty.sql\" --cg \"$O/cqlrt_cf_builtins_test.h\" \"$O/cqlrt_cf_builtins_test.c\" --cqlrt cqlrt_cf/cqlrt_cf.h"
+  run_test_expect_success
+
+  TEST_NAME="cqlrt_cf_builtins_build"
+  TEST_DESC="Checking CoreFoundation runtime header against generated builtin declarations"
+  TEST_CMD="do_make $O/cqlrt_cf_builtins_test.o"
+  run_test_expect_success
+
   TEST_NAME="cqlrt_contract_run"
   TEST_DESC="Testing runtime bounds contracts with NDEBUG"
   TEST_CMD="python3 \"$T/cqlrt_contract_test.py\" \"./$O/cqlrt_contract_test\""

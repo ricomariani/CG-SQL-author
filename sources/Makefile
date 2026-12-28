@@ -216,6 +216,12 @@ $O/dotnet_blob/cql_interop.dll: $O/dotnet_blob/blobs.c $O/dotnet_blob/BlobIntero
 $O/cqlrt_cf_contract_test.o: $T/cqlrt_cf_contract_test.c cqlrt_cf/cqlrt_cf.h
 	$(CC) $(CFLAGS:--coverage=) -DNDEBUG -c -o $@ $T/cqlrt_cf_contract_test.c
 
+# Every generated C file declares the compiler's builtin runtime functions, so
+# even the output for an empty input (test.sh generates it) fails to compile if
+# cqlrt_cf.h declares one of them with a different type.
+$O/cqlrt_cf_builtins_test.o: $O/cqlrt_cf_builtins_test.c cqlrt_cf/cqlrt_cf.h cqlrt_common.h
+	$(CC) $(CFLAGS:--coverage=) -DCQL_OBJC_MIN_COMPILE -c -o $@ $O/cqlrt_cf_builtins_test.c
+
 RUN_TEST_DEPS=$O/run_test.o $O/cqltest.o $O/run_test_client.o $O/cqlrt_mocked.o $O/result_set_extension.o
 
 run_test: $(RUN_TEST_DEPS)

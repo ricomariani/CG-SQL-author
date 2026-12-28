@@ -119,7 +119,7 @@ cql_hash_code cql_string_hash(cql_string_ref _Nonnull str) {
   return CFHash(str);
 }
 
-cql_int32 cql_string_equal(cql_string_ref _Nullable s1, cql_string_ref _Nullable s2) {
+cql_bool cql_string_equal(cql_string_ref _Nullable s1, cql_string_ref _Nullable s2) {
   if (s1 == NULL && s2 == NULL) return cql_true;
   if (s1 == NULL || s2 == NULL) return cql_false;
   return CFEqual(s1, s2);

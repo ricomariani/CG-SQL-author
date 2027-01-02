@@ -494,7 +494,8 @@ id [_A-Z][A-Z0-9_]*
 qid `(``|[^`\n])*`
 cstrlit \"(\\.|[^\\"\n])*\"
 strlit '(''|[^']|\n)*'
-reallit ({d}+"."{d}*|"."{d}+)(E("+"|"-")?{d}+)?
+realexp E("+"|"-")?{d}+
+reallit (({d}+"."{d}*|"."{d}+)({realexp})?|{d}+{realexp})
 
 %%
 

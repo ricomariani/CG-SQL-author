@@ -13,6 +13,11 @@
 # tree-sitter.  The script reads the cql_grammar.txt file and generates the
 # tree-sitter grammar file. The script also handles the following:
 #
+# make_ts.sh and make_cql_grammar_outputs.sh test the emitted grammar with
+# Node and the Tree-sitter CLI, including a full parse of sources/test/test.sql.
+# These checks require Python 3, a modern Node runtime, tree-sitter-cli 0.24.3,
+# and a C compiler. GitHub CI installs Node 22 and the pinned CLI.
+#
 # Optional rules: If a rule is originally optional, it adds the "optional()"
 #   function to the rule's usages. Tree sitter does not allow rules with empty
 #   sequences.
@@ -140,9 +145,9 @@ RULE_RENAMES = {
 FIXED_RULES = """
     program: $ => optional($.stmt_list),
 
-    INT_LIT: $ => choice(/[0-9]+/, /0x[0-9a-fA-F]+/),
-    LONG_LIT: $ => choice(/[0-9]+L/, /0x[0-9a-fA-F]+L/),
-    REAL_LIT: $ => /([0-9]+\\.[0-9]*|\\.[0-9]+)((E|e)(\\+|\\-)?[0-9]+)?/,
+    INT_LIT: $ => choice(/[0-9](_?[0-9])*/, /0[xX][0-9a-fA-F](_?[0-9a-fA-F])*/),
+    LONG_LIT: $ => choice(/[0-9](_?[0-9])*[lL]/, /0[xX][0-9a-fA-F](_?[0-9a-fA-F])*[lL]/),
+    REAL_LIT: $ => /([0-9](_?[0-9])*\\.([0-9](_?[0-9])*)?|\\.[0-9](_?[0-9])*)((E|e)(\\+|\\-)?[0-9](_?[0-9])*)?|[0-9](_?[0-9])*(E|e)(\\+|\\-)?[0-9](_?[0-9])*/,
     BLOB_LIT: $ => /[xX]'([0-9a-fA-F][0-9a-fA-F])*'/,
     C_STR_LIT: $ => /"(\\\\.|[^"\\n])*"/,
     STR_LIT: $ => /'(''|[^'])*'/,

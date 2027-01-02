@@ -8,9 +8,10 @@ readonly CQL_ROOT_DIR=$SCRIPT_DIR_RELATIVE/../sources
 readonly CQL_OUT_DIR=$CQL_ROOT_DIR/out
 readonly CQL_DOC_DIR=$SCRIPT_DIR_RELATIVE/../docs
 
-if [ ! -f "$CQL_OUT_DIR/replacements" ]; then
-  (mkdir -p $CQL_OUT_DIR; cd "$CQL_ROOT_DIR" ; make --quiet out/replacements) >&2
-fi
+(mkdir -p "$CQL_OUT_DIR"; cd "$CQL_ROOT_DIR"; make --quiet out/replacements) >&2
+python3 "$SCRIPT_DIR_RELATIVE/grammar_utils/test_replacements.py" \
+  --lexer "$CQL_ROOT_DIR/cql.l" \
+  --replacements "$SCRIPT_DIR_RELATIVE/grammar_utils/replacements.l"
 mkdir -p $OUT
 debug() { echo $@ >&2; }
 
@@ -52,6 +53,8 @@ debug "Building CQL Grammar Javascript Tree Sitter"
 
 $SCRIPT_DIR_RELATIVE/grammar_utils/tree_sitter.py $OUT/cql_grammar.txt \
   > $OUT/cql_grammar.tree_sitter.js
+python3 "$SCRIPT_DIR_RELATIVE/grammar_utils/test_tree_sitter.py" \
+  --grammar "$OUT/cql_grammar.tree_sitter.js"
 ls $OUT/cql_grammar.tree_sitter.js
 
 
@@ -114,10 +117,38 @@ ID        /* a name */
 STRLIT    /* a string literal in SQL format e.g. 'it''s sql' */
 CSTRLIT   /* a string literal in C format e.g. "hello, world\n" */
 BLOBLIT   /* a blob literal in SQL format e.g. x'12ab' */
-INTLIT    /* integer literal */
-LONGLIT   /* long integer literal */
-REALLIT   /* floating point literal */
+INTLIT    /* decimal or hexadecimal integer literal, e.g. 123, 0xAB_CD */
+LONGLIT   /* integer literal ending in L, or requiring a long, e.g. 1_000L */
+REALLIT   /* decimal point or exponent, e.g. .5, 2., 2e3, 1_2.3_4e+5_6 */
 \`\`\`
+
+Numeric lexemes use the following patterns. Matching is case-insensitive, so
+the hexadecimal prefix, hexadecimal digits, exponent marker, and long suffix
+also accept their other case.
+
+\`\`\`text
+digit       = [0-9]
+hex-digit   = [0-9A-F]
+digits      = digit (_? digit)*
+hex-digits  = hex-digit (_? hex-digit)*
+exponent    = E [+-]? digits
+integer     = digits | 0x hex-digits
+long        = (digits | 0x hex-digits) L
+real        = (digits "." digits? | "." digits) exponent? | digits exponent
+\`\`\`
+
+Spaces above separate pattern components; they are not part of the lexeme.
+Unsuffixed integer magnitudes above 2147483647 are also returned as LONGLIT.
+Integer range and signed hexadecimal bit-pattern rules are described in
+[Numeric Literals](../03_expressions_fundamentals/#numeric-literals).
+
+A single underscore is allowed only between adjacent digits. The lexer removes
+these separators before conversion or storage in the AST. Consecutive or
+misplaced underscores, incomplete exponents, and directly attached identifier
+suffixes report \`invalid numeric literal\`; for example, \`1__2\`, \`0x_AB\`,
+\`1e+_2\`, and \`12foo\` are invalid. Whitespace-separated aliases remain valid,
+as in \`SELECT 12 foo;\`. An underscore-prefixed name such as \`_123\` is an
+identifier, not a numeric literal.
 
 ### Statement/Type Keywords
 

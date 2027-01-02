@@ -207,6 +207,7 @@ typedef const char *CSTR;
 EOF
 
 	process_headers >out/pass1
+	cat "out/cql.y.h" >>out/pass1
 	process_c_files >>out/pass1
 
 	# the generated parser has free conversions not easily removed
@@ -217,7 +218,6 @@ EOF
 #endif
 EOF
 
-	cat "out/cql.y.h" >>out/pass1
 	cat "out/cql.y.c" >>out/pass1
 	cat "out/cql.c" >>out/pass1
 

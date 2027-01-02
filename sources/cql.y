@@ -2857,6 +2857,15 @@ void yyerror(const char *format, ...) {
   cql_exit_code = 2;
 }
 
+cql_noexport bool_t cql_clear_expected_parse_error(void) {
+  if (!parse_error_occurred || cql_exit_code != 2) {
+    return false;
+  }
+  parse_error_occurred = false;
+  cql_exit_code = 0;
+  return true;
+}
+
 static int next_id = 0;
 
 static void print_dot(struct ast_node *node) {
@@ -3570,12 +3579,12 @@ int cql_main(int argc, char **argv) {
 
     // add the builtin declares before we process the real input
     cql_setup_defines();
-    cql_setup_for_builtins();
 
     if (options.run_unit_tests) {
       run_unit_tests();
     }
     else {
+      cql_setup_for_builtins();
       if (yyparse() || parse_error_occurred) {
         cql_exit_on_parse_errors();
       }

@@ -266,7 +266,8 @@ typedef struct num_ast_node {
 ```
 
 * `num_type` : the kind of numeric
-* `value` : the text of the number
+* `value` : the text of the number with digit-separator underscores and any
+  integer `L` suffix removed
 
 All numeric literals are stored as strings so that there is no loss of
 precision.  This is important because it is entirely possible that the CQL
@@ -274,8 +275,12 @@ compiler is built with a different floating point library, than the target
 system, or different integer sizes.  As a result CQL does not evaluate anything
 outside of an explicit `const(...)` expression.  This policy avoids integer
 overflows at compile time or loss of floating point precision. Constants in the
-text of the output are emitted byte-for-byte as they appeared in the source
-code.
+text of the output retain the numeric spelling stored in the AST, rather than
+being reformatted through the compiler host's floating point library. The
+lexer removes digit-separator underscores and integer long suffixes. For
+example, `1_2.3_4e+5` is stored as `12.34e+5`, while `0xAB_CDL` is stored as
+`0xABCD`. The exceptional decimal magnitude used for unary-minus `INT64_MIN`
+is canonicalized to `9223372036854775808` so semantic analysis can recognize it.
 
 This node type is always a leaf.
 

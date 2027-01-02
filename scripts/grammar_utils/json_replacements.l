@@ -28,6 +28,14 @@ void printTag(const char *tag) {
 
 %%
 
+  /* Generic literal names are retained in the published grammar. */
+
+INT_LITERAL                           { printf("%s", yytext); }
+LONG_LITERAL                          { printf("%s", yytext); }
+NULL_LITERAL                          { printf("%s", yytext); }
+REAL_LITERAL                          { printf("%s", yytext); }
+STRING_LITERAL                        { printf("%s", yytext); }
+
 ADDED_MIGRATION_PROC                  { printTag("addedMigrationProc"); }
 ADDED_VERSION                         { printTag("addedVersion"); }
 AD_HOC_MIGRATION_PROCS                { printTag("adHocMigrationProcs"); }

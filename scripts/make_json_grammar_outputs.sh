@@ -7,9 +7,10 @@ readonly OUT=$SCRIPT_DIR_RELATIVE/out
 readonly CQL_ROOT_DIR=$SCRIPT_DIR_RELATIVE/../sources
 readonly CQL_OUT_DIR=$CQL_ROOT_DIR/out
 
-if [ ! -f "$CQL_OUT_DIR/json_replacements" ]; then
-  (mkdir -p $CQL_OUT_DIR; cd "$CQL_ROOT_DIR" ; make --quiet out/json_replacements) >&2
-fi
+(mkdir -p "$CQL_OUT_DIR"; cd "$CQL_ROOT_DIR"; make --quiet out/json_replacements) >&2
+python3 "$SCRIPT_DIR_RELATIVE/grammar_utils/test_replacements.py" \
+  --lexer "$CQL_ROOT_DIR/json_test/json_test.l" \
+  --replacements "$SCRIPT_DIR_RELATIVE/grammar_utils/json_replacements.l"
 mkdir -p $OUT
 debug() { echo $@ >&2; }
 

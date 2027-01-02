@@ -1285,6 +1285,11 @@ unit_tests() {
   TEST_DESC="Running CQL unit tests"
   TEST_CMD="${CQL} --run_unit_tests"
   run_test_expect_success
+
+  TEST_NAME="unit_tests_with_input"
+  TEST_DESC="Checking unused owned scanner input cleanup during unit tests"
+  TEST_CMD="${CQL} --in \"$T/test.sql\" --run_unit_tests"
+  run_test_expect_success
 }
 
 cqlrt_contract_test() {

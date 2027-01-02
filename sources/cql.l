@@ -232,8 +232,7 @@ cql_noexport void cql_cleanup_open_includes() {
      }
   }
 
-  // Unit-test mode can exit while reading builtins, before main input was
-  // activated. That owned main buffer is not necessarily an include parent.
+  // An unused owned main buffer is not necessarily an include parent.
   if (cql_delete_main_buffer && cql_main_buffer && cql_main_buffer != current_buffer) {
     yy_delete_buffer(cql_main_buffer);
   }
@@ -433,6 +432,20 @@ static bool_t cql_already_processed_file(CSTR str) {
 #define INTEGER_LITERAL_HEX        1
 #define INTEGER_LITERAL_FORCE_LONG 2
 
+static char *cql_numeric_literal_text(CSTR text) {
+  char *result = Strdup(text);
+  char *out = strchr(result, '_');
+  if (out) {
+    for (CSTR in = out; *in; in++) {
+      if (*in != '_') {
+        *out++ = *in;
+      }
+    }
+    *out = 0;
+  }
+  return result;
+}
+
 // Decimal INT64_MAX+1 is retained so semantic analysis can recognize INT64_MIN.
 // Hexadecimal literals describe unsigned 64-bit patterns, not magnitudes.
 static int32_t cql_integer_literal_token(char *text, uint32_t flags) {
@@ -494,8 +507,14 @@ id [_A-Z][A-Z0-9_]*
 qid `(``|[^`\n])*`
 cstrlit \"(\\.|[^\\"\n])*\"
 strlit '(''|[^']|\n)*'
-realexp E("+"|"-")?{d}+
-reallit (({d}+"."{d}*|"."{d}+)({realexp})?|{d}+{realexp})
+digits {d}(_?{d})*
+hexdigits {hex}(_?{hex})*
+realexp E("+"|"-")?{digits}
+reallit (({digits}"."({digits})?|"."{digits})({realexp})?|{digits}{realexp})
+
+baddigits {d}[0-9_]*
+badexp E("+"|"-")?[0-9_]+
+badreal (({baddigits}"."[0-9_]*|"."{baddigits})({badexp})?|{baddigits}{badexp})
 
 %%
 
@@ -777,15 +796,20 @@ WITHOUT                          { return WITHOUT; }
 "|="                             { return OR_EQ; }
 "||"                             { return CONCAT; }
 
-0x{hex}+                         { return cql_integer_literal_token(Strdup(yytext), INTEGER_LITERAL_HEX); }
+0x{hexdigits}                    { return cql_integer_literal_token(cql_numeric_literal_text(yytext), INTEGER_LITERAL_HEX); }
 
-0x{hex}+L                        { return cql_integer_literal_token(Strdup(yytext), INTEGER_LITERAL_HEX | INTEGER_LITERAL_FORCE_LONG); }
+0x{hexdigits}L                   { return cql_integer_literal_token(cql_numeric_literal_text(yytext), INTEGER_LITERAL_HEX | INTEGER_LITERAL_FORCE_LONG); }
 
-{d}+                             { return cql_integer_literal_token(Strdup(yytext), INTEGER_LITERAL_DEFAULT); }
+{digits}                         { return cql_integer_literal_token(cql_numeric_literal_text(yytext), INTEGER_LITERAL_DEFAULT); }
 
-{d}+L                            { return cql_integer_literal_token(Strdup(yytext), INTEGER_LITERAL_FORCE_LONG); }
+{digits}L                        { return cql_integer_literal_token(cql_numeric_literal_text(yytext), INTEGER_LITERAL_FORCE_LONG); }
 
-{reallit}                        { yylval.sval = Strdup(yytext); return REALLIT; }
+{reallit}                        { yylval.sval = cql_numeric_literal_text(yytext); return REALLIT; }
+(0x[0-9A-F_]+L?|{baddigits}L?|{badreal}){id}? {
+                                   yylval.sval = Strdup(yytext);
+                                   yyerror("invalid numeric literal");
+                                   return INTLIT;
+                                 }
 {qid}                            { yylval.sval = Strdup(yytext); return QID; }
 {cstrlit}                        { yylval.sval = Strdup(yytext); return CSTRLIT; }
 {strlit}                         { yylval.sval = Strdup(yytext); return STRLIT; }

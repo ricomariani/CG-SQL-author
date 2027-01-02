@@ -95,6 +95,20 @@ def main():
         "- -9223372036854775808",
     ]
     cases = []
+    accepted.extend([
+        "2_147_483_647", "2_147_483_648",
+        "9_223_372_036_854_775_807", "-9_223_372_036_854_775_808",
+        "0x7fff_ffff", "0x8000_0000", "0x8000_0000_0000_0000",
+        "0xffff_ffff_ffff_ffff",
+    ])
+    rejected.extend([
+        "9_223_372_036_854_775_809", "18_446_744_073_709_551_615",
+        "18_446_744_073_709_551_616", "0x1_0000_0000_0000_0000",
+        "-9_223_372_036_854_775_809",
+    ])
+    invalid_context.extend([
+        "9_223_372_036_854_775_808", "- -9_223_372_036_854_775_808",
+    ])
     # No suffix exercises inferred width. Uppercase L forces LONG even for zero
     # and other small values; lowercase l checks the scanner's case-insensitive
     # suffix rule. Different outcomes imply that suffix handling bypasses a range

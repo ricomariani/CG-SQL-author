@@ -96,7 +96,7 @@ $O/cql.o: $O/cql.c $O/cql.y.h cql.h ast.h
 
 $O/cql.y.o: $O/cql.y.c $O/cql.y.h
 
-$O/unit_tests.o: unit_tests.c unit_tests.h
+$O/unit_tests.o: unit_tests.c unit_tests.h $O/cql.y.h
 
 $O/encoders.o: encoders.c encoders.h
 

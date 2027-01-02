@@ -17,6 +17,10 @@ cql_noexport void run_unit_tests() {}
 #include "cg_common.h"
 #include "unit_tests.h"
 #include "encoders.h"
+#include "sem.h"
+#ifndef CQL_AMALGAM
+#include "cql.y.h"
+#endif
 
 // This file implement very simple unit tests for functions that are too complicated
 // to test directly through invocations of the CQL tool.
@@ -31,6 +35,147 @@ cql_noexport void run_unit_tests() {}
 cql_noexport void cg_c_init(void);
 cql_noexport void cg_c_cleanup(void);
 cql_noexport uint32_t cg_statement_pieces(CSTR in, charbuf *output);
+
+struct yy_buffer_state;
+extern struct yy_buffer_state *yy_scan_string(const char *);
+extern void yy_delete_buffer(struct yy_buffer_state *);
+extern void yyset_lineno(int);
+extern int yylex(void);
+
+static void check_expected_lexer_error(charbuf *diagnostics) {
+  CHARBUF_OPEN(expected);
+  bprintf(&expected, "%s:1:1: error: invalid numeric literal\n", current_file);
+  TEST_ASSERT(STR_EQ(diagnostics->ptr, expected.ptr));
+  TEST_ASSERT(cql_clear_expected_parse_error());
+  CHARBUF_CLOSE(expected);
+  bclear(diagnostics);
+}
+
+static void check_numeric_lexer(CSTR text, int token, CSTR expected, bool error) {
+  CHARBUF_OPEN(diagnostics);
+  charbuf *saved_capture = error_capture;
+  error_capture = &diagnostics;
+  struct yy_buffer_state *buffer = yy_scan_string(text);
+  yyset_lineno(1);
+  TEST_ASSERT(yylex() == token);
+  TEST_ASSERT(STR_EQ(yylval.sval, expected));
+  TEST_ASSERT(yylex() == 0);
+  if (error) {
+    check_expected_lexer_error(&diagnostics);
+  }
+  else {
+    TEST_ASSERT(!diagnostics.ptr[0]);
+  }
+  yy_delete_buffer(buffer);
+  TEST_ASSERT(STR_EQ(yylval.sval, expected));
+  error_capture = saved_capture;
+  CHARBUF_CLOSE(diagnostics);
+}
+
+static void test_numeric_lexer() {
+  TEST_ASSERT(!cql_clear_expected_parse_error());
+  static const struct {
+    CSTR text;
+    int token;
+    CSTR normalized;
+  } valid[] = {
+    { "0", INTLIT, "0" },
+    { "1_000", INTLIT, "1000" },
+    { "1_2_3_4", INTLIT, "1234" },
+    { "0_0_0", INTLIT, "000" },
+    { "1_0L", LONGLIT, "10" },
+    { "1_0l", LONGLIT, "10" },
+    { "2_147_483_647", INTLIT, "2147483647" },
+    { "2_147_483_648", LONGLIT, "2147483648" },
+    { "9_223_372_036_854_775_807", LONGLIT, "9223372036854775807" },
+    { "9_223_372_036_854_775_808", LONGLIT, "9223372036854775808" },
+    { "0xA_B_C_D", INTLIT, "0xABCD" },
+    { "0Xab_cd", INTLIT, "0Xabcd" },
+    { "0x7fff_ffff", INTLIT, "0x7fffffff" },
+    { "0x8000_0000", LONGLIT, "0x80000000" },
+    { "0x8000_0000_0000_0000", LONGLIT, "0x8000000000000000" },
+    { "0xFFFF_FFFF_FFFF_FFFF", LONGLIT, "0xFFFFFFFFFFFFFFFF" },
+    { "0xA_BL", LONGLIT, "0xAB" },
+    { "0xab_cdl", LONGLIT, "0xabcd" },
+    { "2.1", REALLIT, "2.1" },
+    { "2e3", REALLIT, "2e3" },
+    { "2E+3", REALLIT, "2E+3" },
+    { "2e-3", REALLIT, "2e-3" },
+    { "1_2.3_4", REALLIT, "12.34" },
+    { "1_2.", REALLIT, "12." },
+    { ".1_2", REALLIT, ".12" },
+    { "1_2e3_4", REALLIT, "12e34" },
+    { "1_2E+3_4", REALLIT, "12E+34" },
+    { "1_2e-3_4", REALLIT, "12e-34" },
+    { "1_2.e3_4", REALLIT, "12.e34" },
+    { ".1_2E+3", REALLIT, ".12E+3" },
+    { "1_2.3_4e+5_6", REALLIT, "12.34e+56" },
+    { "1_2.3_4E-5_6", REALLIT, "12.34E-56" },
+    { "9_223_372_036_854_775_809e0", REALLIT, "9223372036854775809e0" },
+  };
+  for (size_t i = 0; i < sizeof(valid) / sizeof(valid[0]); i++) {
+    check_numeric_lexer(valid[i].text, valid[i].token, valid[i].normalized, false);
+  }
+
+  static CSTR invalid[] = {
+    "1_", "1__2", "1___2", "1_L", "1__2L",
+    "0x_", "0x_AB", "0xAB_", "0xA__B", "0xAB_L",
+    "1_.0", "1._0", "1_._0", "1.0_", "1.0__1",
+    ".1_", ".1__2", "1_e2", "1e_2", "1e+_2", "1e-_2",
+    "1e2_", "1e2__3", "1.2_e3", "1.2e_3", "1.2e3_",
+    "12foo", "1_2foo", "1_2e", "0xA_BG", "1.2_3foo",
+    "1e2_3foo", "12Lfoo", "0xABG", "0xABLG", "1.2foo",
+  };
+  for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++) {
+    check_numeric_lexer(invalid[i], INTLIT, invalid[i], true);
+  }
+
+  static const struct {
+    int token;
+    CSTR text;
+  } sequence[] = {
+    { INTLIT, "12" }, { ID, "foo" },
+    { INTLIT, "12" }, { ID, "bar" },
+    { INTLIT, "0xAB" }, { ID, "hex_value" },
+    { REALLIT, "1.23" }, { ID, "real_value" },
+    { ID, "t" }, { '.', NULL }, { ID, "_1" },
+    { STRLIT, "'1_000'" }, { BLOBLIT, "X'ABCD'" },
+    { '-', NULL }, { REALLIT, "2e3" }, { '+', NULL }, { INTLIT, "1" },
+  };
+  CHARBUF_OPEN(diagnostics);
+  charbuf *saved_capture = error_capture;
+  error_capture = &diagnostics;
+  struct yy_buffer_state *buffer = yy_scan_string(
+      "12 foo 1_2 bar 0xA_B hex_value 1.2_3 real_value "
+      "t._1 '1_000' X'ABCD' -2e3+1");
+  for (size_t i = 0; i < sizeof(sequence) / sizeof(sequence[0]); i++) {
+    TEST_ASSERT(yylex() == sequence[i].token);
+    if (sequence[i].text) {
+      TEST_ASSERT(STR_EQ(yylval.sval, sequence[i].text));
+    }
+  }
+  TEST_ASSERT(yylex() == 0);
+  TEST_ASSERT(!diagnostics.ptr[0]);
+  yy_delete_buffer(buffer);
+  bclear(&diagnostics);
+  buffer = yy_scan_string("1__2;12foo;1_2;");
+  TEST_ASSERT(yylex() == INTLIT);
+  TEST_ASSERT(STR_EQ(yylval.sval, "1__2"));
+  check_expected_lexer_error(&diagnostics);
+  TEST_ASSERT(yylex() == ';');
+  TEST_ASSERT(yylex() == INTLIT);
+  TEST_ASSERT(STR_EQ(yylval.sval, "12foo"));
+  check_expected_lexer_error(&diagnostics);
+  TEST_ASSERT(yylex() == ';');
+  TEST_ASSERT(yylex() == INTLIT);
+  TEST_ASSERT(STR_EQ(yylval.sval, "12"));
+  TEST_ASSERT(yylex() == ';');
+  TEST_ASSERT(yylex() == 0);
+  TEST_ASSERT(!diagnostics.ptr[0]);
+  yy_delete_buffer(buffer);
+  error_capture = saved_capture;
+  CHARBUF_CLOSE(diagnostics);
+}
 
 static bool test_frag_tricky_case() {
   options.compress = 1;
@@ -507,6 +652,7 @@ static bool test_bytebuf_self_append() {
 }
 
 cql_noexport void run_unit_tests() {
+  test_numeric_lexer();
   // An empty duplicate must still be a valid, NUL-terminated allocation.
   // Callers rely on receiving a string rather than NULL for empty input.
   TEST_ASSERT(test_strdup__empty_string());

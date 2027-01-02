@@ -222,6 +222,8 @@ cql_noexport void line_directive(const char *directive);
 
 cql_export void cql_emit_error(const char *err);
 
+cql_noexport bool_t cql_clear_expected_parse_error(void);
+
 cql_export void cql_emit_output(const char *out);
 
 cql_data_decl( char *current_file );

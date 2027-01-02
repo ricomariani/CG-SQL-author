@@ -328,6 +328,23 @@ begin
   EXPECT_EQ!((select typeof(2e3)), "real");
 end);
 
+TEST!(numeric_separators,
+begin
+  EXPECT_SQL_TOO!(1_2_3_4 == 1234);
+  EXPECT_SQL_TOO!(1_0L == 10L);
+  EXPECT_SQL_TOO!(2_147_483_648 == 2147483648L);
+  EXPECT_SQL_TOO!(-9_223_372_036_854_775_808 == -9223372036854775808L);
+  EXPECT_SQL_TOO!(0xA_B_C_D == 0xABCD);
+  EXPECT_SQL_TOO!(0xFFFF_FFFF_FFFF_FFFF == -1L);
+  EXPECT_SQL_TOO!(1_2.3_4 == 12.34);
+  EXPECT_SQL_TOO!(1_2. == 12.0);
+  EXPECT_SQL_TOO!(.1_2 == 0.12);
+  EXPECT_SQL_TOO!(1_2e+1_0 == 120000000000.0);
+  EXPECT_SQL_TOO!(1_2E-1 == 1.2);
+  EXPECT_SQL_TOO!(1_0e0 / 4 == 2.5);
+  EXPECT_EQ!((select typeof(1_0e0)), "real");
+end);
+
 -- we will examine these to make sure the side effect functions are getting call
 -- the correct number of times
 declare side_effect_0_count int!;

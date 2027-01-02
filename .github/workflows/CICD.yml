@@ -37,6 +37,12 @@ jobs:
           wget https://bottlecaps.de/rr/download/rr-2.8-SNAPSHOT-java17.zip -O rr.zip
           unzip rr.zip -d ./rr
           mv ./rr ~/rr
+      - name: Setup Node for Tree-sitter grammar tests
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install Tree-sitter CLI
+        run: npm install --global tree-sitter-cli@0.24.3
       - name: Build Grammar outputs
         run: |
           mkdir -p ${{ github.workspace }}/sources/out

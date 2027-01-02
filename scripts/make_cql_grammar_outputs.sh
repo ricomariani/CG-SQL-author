@@ -52,6 +52,8 @@ debug "Building CQL Grammar Javascript Tree Sitter"
 
 $SCRIPT_DIR_RELATIVE/grammar_utils/tree_sitter.py $OUT/cql_grammar.txt \
   > $OUT/cql_grammar.tree_sitter.js
+python3 "$SCRIPT_DIR_RELATIVE/grammar_utils/test_tree_sitter.py" \
+  --grammar "$OUT/cql_grammar.tree_sitter.js"
 ls $OUT/cql_grammar.tree_sitter.js
 
 

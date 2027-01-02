@@ -13,6 +13,11 @@
 # tree-sitter.  The script reads the cql_grammar.txt file and generates the
 # tree-sitter grammar file. The script also handles the following:
 #
+# make_ts.sh and make_cql_grammar_outputs.sh test the emitted grammar with
+# Node and the Tree-sitter CLI, including a full parse of sources/test/test.sql.
+# These checks require Python 3, a modern Node runtime, tree-sitter-cli 0.24.3,
+# and a C compiler. GitHub CI installs Node 22 and the pinned CLI.
+#
 # Optional rules: If a rule is originally optional, it adds the "optional()"
 #   function to the rule's usages. Tree sitter does not allow rules with empty
 #   sequences.

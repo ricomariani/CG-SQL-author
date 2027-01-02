@@ -263,8 +263,9 @@ These are as follows:
 * Decimal integer literals are nonnegative magnitudes; negative numbers combine
   a magnitude with unary minus (the negation operator).
 * Base 10 and hexadecimal literals are supported.
-* Literals with a decimal point are of type `REAL` and stored as the C type
-  `double`.
+* Literals with a decimal point or an exponent are of type `REAL` and stored as
+  the C type `double`. Exponents use `e` or `E`, optionally followed by `+` or
+  `-`, and at least one digit. A decimal point is not required: `2e3` is real.
 * Literals representing nonnegative values at most `2147483647` and not ending
   in the letter `L` are integer literals.
 * Larger literals, or those ending with the letter `L`, are long integer
@@ -277,16 +278,34 @@ These are as follows:
 * Hexadecimal integers may use all 64 bits and are interpreted as signed
   two's-complement bit patterns: `0x8000000000000000` is `INT64_MIN`, and
   `0xffffffffffffffff` is `-1`. Values exceeding 64 bits are rejected.
+* A single underscore may separate adjacent digits in decimal integers,
+  hexadecimal integers, and real literals, including their fractional and
+  exponent digits. For example, `1_000`, `0xAB_CD`, and `1_2.3_4e+5_6` are valid.
+  Underscores are removed before numeric conversion and code generation, so
+  generated SQL does not require SQLite's digit-separator support. Integer
+  range checks and the `L` suffix work as above after separator removal.
+* Consecutive underscores, trailing underscores, and underscores next to a
+  hexadecimal prefix, decimal point, exponent marker, or sign are invalid.
+  Examples include `1__2`, `123_`, `0x_AB`, `1._0`, and `1e+_2`.
+* An identifier cannot be attached directly to a numeric literal: `12foo` and
+  `1_2e` report `invalid numeric literal`. Separate an implicit alias with
+  whitespace, as in `SELECT 12 foo;`. Names beginning with an underscore, such
+  as `_123`, remain identifiers.
 
 Examples:
 
 ```sql
   1.3            -- real
+  2e3            -- real, without a decimal point
+  .1E-2          -- real, with an exponent
   2L             -- long
   123456789123   -- long
   123            -- integer
   0x10           -- hex integer
   0x10L          -- hex long integer
+  1_000          -- integer, equivalent to 1000
+  0xAB_CD        -- hex integer, equivalent to 0xABCD
+  1_2.3_4e+5_6   -- real, equivalent to 12.34e+56
 ```
 
 #### The NULL literal

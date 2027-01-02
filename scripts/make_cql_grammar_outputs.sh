@@ -114,10 +114,38 @@ ID        /* a name */
 STRLIT    /* a string literal in SQL format e.g. 'it''s sql' */
 CSTRLIT   /* a string literal in C format e.g. "hello, world\n" */
 BLOBLIT   /* a blob literal in SQL format e.g. x'12ab' */
-INTLIT    /* integer literal */
-LONGLIT   /* long integer literal */
-REALLIT   /* floating point literal */
+INTLIT    /* decimal or hexadecimal integer literal, e.g. 123, 0xAB_CD */
+LONGLIT   /* integer literal ending in L, or requiring a long, e.g. 1_000L */
+REALLIT   /* decimal point or exponent, e.g. .5, 2., 2e3, 1_2.3_4e+5_6 */
 \`\`\`
+
+Numeric lexemes use the following patterns. Matching is case-insensitive, so
+the hexadecimal prefix, hexadecimal digits, exponent marker, and long suffix
+also accept their other case.
+
+\`\`\`text
+digit       = [0-9]
+hex-digit   = [0-9A-F]
+digits      = digit (_? digit)*
+hex-digits  = hex-digit (_? hex-digit)*
+exponent    = E [+-]? digits
+integer     = digits | 0x hex-digits
+long        = (digits | 0x hex-digits) L
+real        = (digits "." digits? | "." digits) exponent? | digits exponent
+\`\`\`
+
+Spaces above separate pattern components; they are not part of the lexeme.
+Unsuffixed integer magnitudes above 2147483647 are also returned as LONGLIT.
+Integer range and signed hexadecimal bit-pattern rules are described in
+[Numeric Literals](../03_expressions_fundamentals/#numeric-literals).
+
+A single underscore is allowed only between adjacent digits. The lexer removes
+these separators before conversion or storage in the AST. Consecutive or
+misplaced underscores, incomplete exponents, and directly attached identifier
+suffixes report \`invalid numeric literal\`; for example, \`1__2\`, \`0x_AB\`,
+\`1e+_2\`, and \`12foo\` are invalid. Whitespace-separated aliases remain valid,
+as in \`SELECT 12 foo;\`. An underscore-prefixed name such as \`_123\` is an
+identifier, not a numeric literal.
 
 ### Statement/Type Keywords
 
